@@ -1,0 +1,12 @@
+# 构建产物
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userprefs
+.idea/
+
+# 发布输出（脚本生成）
+publish/win-x64/
+publish/linux-x64/

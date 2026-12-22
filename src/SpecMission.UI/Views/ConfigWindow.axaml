@@ -1,0 +1,21 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:SpecMission.UI.Localization"
+        x:Class="SpecMission.UI.Views.ConfigWindow"
+        Title="{Binding ConfigTitle, Source={x:Static loc:UiText.Instance}}"
+        Width="640" Height="520"
+        WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="12" LastChildFill="True">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal"
+                    HorizontalAlignment="Right" Spacing="8" Margin="0,8,0,0">
+            <TextBlock x:Name="ErrorText" Foreground="{DynamicResource TextError}" VerticalAlignment="Center" />
+            <Button Content="{Binding CancelButton, Source={x:Static loc:UiText.Instance}}"
+                    Width="70" Click="OnCancel" />
+            <Button Content="{Binding SaveButton, Source={x:Static loc:UiText.Instance}}"
+                    Width="70" Click="OnSave" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Top" Text="config.json" Margin="0,0,0,6" Foreground="#888" />
+        <TextBox x:Name="Editor" AcceptsReturn="True" TextWrapping="NoWrap"
+                 FontFamily="Consolas" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+    </DockPanel>
+</Window>

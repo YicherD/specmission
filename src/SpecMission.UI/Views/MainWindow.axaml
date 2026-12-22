@@ -1,0 +1,509 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SpecMission.UI.ViewModels"
+        xmlns:views="using:SpecMission.UI.Views"
+        xmlns:loc="using:SpecMission.UI.Localization"
+        xmlns:icons="using:SpecMission.UI.Icons"
+        x:Class="SpecMission.UI.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Width="1200" Height="620"
+        ExtendClientAreaToDecorationsHint="True"
+        WindowDecorations="BorderOnly"
+        FontSize="{Binding Ui.TextScale, Converter={StaticResource Scale}, ConverterParameter=13}"
+        Title="SpecMission">
+    <Window.Styles>
+        <!-- 全局统一：所有 Button 同高、内容居中、相同内边距；图标按钮宽度统一用 BtnW -->
+        <Style Selector="Button">
+            <Setter Property="Height" Value="{StaticResource CtrlH}" />
+            <Setter Property="Padding" Value="{StaticResource BtnPad}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <!-- 不要加全局 ToggleButton 样式：TreeViewItem 的展开按钮也是 ToggleButton，会被撑大。
+             编辑开关在下方单独显式设 Height/对齐。 -->
+        <!-- tooltip 限制宽度，避免长文本折行 -->
+        <Style Selector="ToolTip">
+            <Setter Property="MaxWidth" Value="900" />
+        </Style>
+        <!-- 目录树行高随字号缩放；IsExpanded 绑定节点，折叠父级后仍能恢复子级展开 -->
+        <!-- 树行高与所有控件统一到 CtrlH：否则单行输入框(CtrlH)比行高(旧值18)高，进入重命名会撑开行、挤压下方条目 -->
+        <Style Selector="TreeViewItem">
+            <Setter Property="MinHeight" Value="{Binding $parent[Window].((vm:MainViewModel)DataContext).Ui.TextScale, Converter={StaticResource Scale}, ConverterParameter={StaticResource CtrlH}}" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <!-- 展开箭头在模板里是 ToggleButton，只居中对齐、不改尺寸（全局 ToggleButton 样式会把它撑大） -->
+        <Style Selector="TreeViewItem /template/ ToggleButton">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TreeViewItem" x:DataType="vm:FileTreeNode">
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+        </Style>
+        <Style Selector="TreeViewItem:pointerover">
+            <Setter Property="Background" Value="{DynamicResource HoverBg}" />
+        </Style>
+        <Style Selector="TreeViewItem:selected">
+            <Setter Property="Background" Value="{DynamicResource SelectedBg}" />
+        </Style>
+    </Window.Styles>
+
+    <!-- 根网格：标题栏 / 三栏主体 / 状态栏，三行各自独立 -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 标题栏：任务按钮 | 可拖拽空白 | app 菜单 + 窗口按钮（系统标题栏已移除） -->
+        <Border x:Name="TitleBarBorder" Grid.Row="0" Padding="{StaticResource CellPad}" Background="{DynamicResource PanelBg}"
+                BorderBrush="{DynamicResource BorderStrong}" BorderThickness="0,0,0,2">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Border Grid.Column="0" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="0,0,2,0">
+                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap}" VerticalAlignment="Center">
+                        <Button Width="{StaticResource BtnW}" Click="OnNewMission"
+                                ToolTip.Tip="{Binding OpenMissionTip, Source={x:Static loc:UiText.Instance}}">
+                            <Path Classes="uiIconToolbar" Data="{x:Static icons:AppIcons.MissionNew}" />
+                        </Button>
+                        <Button Width="{StaticResource BtnW}" Click="OnCloseMission"
+                                ToolTip.Tip="{Binding CloseMissionTip, Source={x:Static loc:UiText.Instance}}">
+                            <Path Classes="uiIconToolbar" Data="{x:Static icons:AppIcons.MissionClose}" />
+                        </Button>
+                        <Button x:Name="HistoryButton" Width="{StaticResource BtnW}" Click="OnHistory"
+                                ToolTip.Tip="{Binding RecentTip, Source={x:Static loc:UiText.Instance}}">
+                            <Path Classes="uiIconToolbar" Data="{x:Static icons:AppIcons.MissionHistory}" />
+                        </Button>
+                        <TextBlock Classes="sectionTitle" Text="{Binding MissionTitle}" />
+                    </StackPanel>
+                </Border>
+                <!-- 中间列是标题栏拖拽区（无子控件） -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                    <Button x:Name="AppMenuButton" Padding="6,0"
+                            ToolTip.Tip="{Binding MoreTip, Source={x:Static loc:UiText.Instance}}">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Path Classes="uiIconToolbar" Data="{x:Static icons:AppIcons.AppMenu}" />
+                            <TextBlock Text="SpecMission" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuItem Header="{Binding Resume, Source={x:Static loc:UiText.Instance}}"
+                                          Click="OnResume" IsVisible="{Binding HasRecoverableClaim}"
+                                          Foreground="{DynamicResource TextAccent}" />
+                                <MenuItem Header="{Binding DismissRecovery, Source={x:Static loc:UiText.Instance}}"
+                                          Click="OnDismissRecovery" IsVisible="{Binding HasRecoverableClaim}" />
+                                <MenuItem Header="{Binding ConfigTip, Source={x:Static loc:UiText.Instance}}"
+                                          Click="OnOpenConfig" />
+                                <MenuItem Header="{Binding ThemeLabel, Source={x:Static loc:UiText.Instance}}"
+                                          Click="OnToggleTheme" />
+                                <MenuItem Header="{Binding AboutTip, Source={x:Static loc:UiText.Instance}}"
+                                          Click="OnOpenAbout" />
+                                <MenuItem Header="{Binding Exit, Source={x:Static loc:UiText.Instance}}"
+                                          Click="OnExit" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button x:Name="MinButton" Width="{StaticResource BtnW}" Click="OnMinimize"
+                            ToolTip.Tip="{Binding MinimizeTip, Source={x:Static loc:UiText.Instance}}">
+                        <Path Classes="uiIconToolbar" Data="{x:Static icons:AppIcons.WindowMinimize}" />
+                    </Button>
+                    <Button x:Name="MaxButton" Width="{StaticResource BtnW}" Click="OnToggleMaximize"
+                            ToolTip.Tip="{Binding MaximizeTip, Source={x:Static loc:UiText.Instance}}">
+                        <Path x:Name="MaxGlyph" Classes="uiIconToolbar" Data="{x:Static icons:AppIcons.WindowMaximize}" />
+                    </Button>
+                    <Button x:Name="CloseButton" Width="{StaticResource BtnW}" Click="OnCloseWindow"
+                            ToolTip.Tip="{Binding CloseWindowTip, Source={x:Static loc:UiText.Instance}}">
+                        <Path Classes="uiIconToolbar" Data="{x:Static icons:AppIcons.WindowClose}" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 三栏主体：固定像素列 + 2px 分隔条 + 星号列；每栏内部同样按「标题行 + 内容行」组织 -->
+        <Grid x:Name="MainColumns" Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="240" />
+                <ColumnDefinition Width="2" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="2" />
+                <ColumnDefinition Width="360" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 左：任务文件夹名称 | 操作按钮 / 树状列表 -->
+            <Border x:Name="SidebarBorder" Grid.Column="0" Background="{DynamicResource SideBg}">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Grid.Row="0" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="0,0,0,2"
+                            Padding="{StaticResource CellPad}" IsVisible="{Binding HasOpenMission}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="sectionTitle" Grid.Column="0" Text="{Binding MissionFiles, Source={x:Static loc:UiText.Instance}}"
+                                       TextTrimming="CharacterEllipsis" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{StaticResource Gap}">
+                                <Button  Width="{StaticResource BtnW}" Click="OnCreateFolder" ToolTip.Tip="New folder">
+                            <Path Classes="uiIcon" Data="{x:Static icons:AppIcons.NewFolder}" />
+                        </Button>
+                                <Button  Width="{StaticResource BtnW}" Click="OnCreateFile" ToolTip.Tip="New file">
+                            <Path Classes="uiIcon" Data="{x:Static icons:AppIcons.NewFile}" />
+                        </Button>
+                                <Button  Width="{StaticResource BtnW}" Click="OnRefreshFileTree"
+                                        ToolTip.Tip="{Binding RefreshTreeTip, Source={x:Static loc:UiText.Instance}}">
+                            <Path Classes="uiIcon" Data="{x:Static icons:AppIcons.RefreshTree}" />
+                        </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Row="1" Padding="{StaticResource CellPad}">
+                        <TreeView x:Name="FileTree"
+                                  ItemsSource="{Binding FileTree}"
+                                  PointerPressed="OnTreePointerPressed"
+                                  KeyDown="OnTreeKeyDown"
+                                  Padding="0" BorderThickness="0" Background="Transparent">
+                            <TreeView.ItemTemplate>
+                                <TreeDataTemplate ItemsSource="{Binding Children}">
+                                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource TreeIconGap}"
+                                                   Margin="-10,0,0,0" VerticalAlignment="Center">
+                                        <StackPanel.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="Rename" Click="OnRenameClick" />
+                                                <MenuItem Header="New folder" Click="OnCreateFolderInNode" />
+                                                <MenuItem Header="New file" Click="OnCreateFileInNode" />
+                                                <Separator />
+                                                <MenuItem Header="Copy" Click="OnCopyNode" />
+                                                <MenuItem Header="Paste" Click="OnPasteNode" />
+                                                <Separator />
+                                                <MenuItem Header="Delete" Click="OnDeleteNode" Foreground="{DynamicResource TextError}" />
+                                            </ContextMenu>
+                                        </StackPanel.ContextMenu>
+                                        <Path Classes="uiIconTree" Data="{Binding IconGeometry}" Stroke="{Binding TextBrush}" />
+                                        <!-- 名称与输入框共用固定高度容器：切换可见性时行高恒定，不会挤压下方条目 -->
+                                        <Grid Height="{StaticResource CtrlH}" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" Foreground="{Binding TextBrush}"
+                                                       VerticalAlignment="Center"
+                                                       IsVisible="{Binding !IsRenaming}" PointerPressed="OnNodePointerPressed" />
+                                            <TextBox Text="{Binding Name, Mode=TwoWay}" IsVisible="{Binding IsRenaming}"
+                                                     Width="160" Height="{StaticResource CtrlH}" VerticalAlignment="Center"
+                                                     KeyDown="OnRenameKeyDown" LostFocus="OnRenameLostFocus" />
+                                        </Grid>
+                                    </StackPanel>
+                                </TreeDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                    </Border>
+                </Grid>
+            </Border>
+            <GridSplitter x:Name="Split1" Grid.Column="1" Background="{DynamicResource BorderStrong}"
+                          ResizeDirection="Columns" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+
+            <!-- 中：文件名及历史 | 操作按钮 / 编辑及预览 -->
+            <Grid x:Name="EditorPanel" Grid.Column="2" Background="{DynamicResource PanelBg}">
+                <TextBlock Text="{Binding EmptyHint, Source={x:Static loc:UiText.Instance}}"
+                           IsVisible="{Binding !HasOpenMission}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           TextAlignment="Center" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextDim}" />
+                <Grid RowDefinitions="Auto,*" IsVisible="{Binding HasOpenMission}">
+                    <Border Grid.Row="0" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="0,0,0,2"
+                            Padding="{StaticResource CellPad}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <!-- 子标题只显示当前文档，不点击；历史入口是右侧图标按钮弹出的菜单 -->
+                            <TextBlock Classes="sectionTitle" Grid.Column="0" Text="{Binding CurrentTitle}"
+                                       Height="{StaticResource CtrlH}" TextTrimming="CharacterEllipsis"
+                                       ToolTip.Tip="{Binding CurrentTitle}" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{StaticResource Gap}">
+                                <Button Width="{StaticResource BtnW}" IsEnabled="{Binding CanEditDocument}"
+                                        Click="OnSaveDocument" ToolTip.Tip="{Binding SaveTip, Source={x:Static loc:UiText.Instance}}">
+                                    <Path Classes="uiIcon" Data="{x:Static icons:AppIcons.DocumentSave}" />
+                                </Button>
+                                <ToggleButton Width="{StaticResource BtnW}" Height="{StaticResource CtrlH}"
+                                              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                              IsEnabled="{Binding CanEditDocument}"
+                                              ToolTip.Tip="{Binding EditTip, Source={x:Static loc:UiText.Instance}}"
+                                              IsChecked="{Binding IsEditMode, Mode=TwoWay}">
+                                    <Path Classes="uiIcon" Data="{x:Static icons:AppIcons.DocumentEdit}" />
+                                </ToggleButton>
+                                <Button  Width="{StaticResource BtnW}" Click="OnDocumentHistoryClick"
+                                        ToolTip.Tip="{Binding HistoryTip, Source={x:Static loc:UiText.Instance}}">
+                            <Path Classes="uiIcon" Data="{x:Static icons:AppIcons.DocumentHistory}" />
+                        </Button>
+                                <Button  Width="{StaticResource BtnW}" Click="OnCloseDocument"
+                                        ToolTip.Tip="{Binding CloseDocTip, Source={x:Static loc:UiText.Instance}}">
+                                <Path Classes="uiIcon" Data="{x:Static icons:AppIcons.DocumentClose}" />
+                            </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Row="1" Padding="{StaticResource CellPad}">
+                        <Grid>
+                            <TextBlock Text="{Binding SelectFileHint, Source={x:Static loc:UiText.Instance}}"
+                                       IsVisible="{Binding !HasCurrentDocument}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextDim}" />
+                            <ContentControl Content="{Binding CurrentDocument}">
+                                <ContentControl.ContentTemplate>
+                                    <DataTemplate DataType="vm:DocumentViewModel">
+                                        <views:DocumentView />
+                                    </DataTemplate>
+                                </ContentControl.ContentTemplate>
+                            </ContentControl>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+            <GridSplitter x:Name="Split2" Grid.Column="3" Background="{DynamicResource BorderStrong}"
+                          ResizeDirection="Columns" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+
+            <!-- 右：会话标题 | 新会话/回退 / 上下文 / 提示词输入框 / 模型配置 -->
+            <Border x:Name="LogBorder" Grid.Column="4" Background="{DynamicResource SideBg}">
+                <Grid RowDefinitions="Auto,*,Auto,Auto,Auto,Auto" IsVisible="{Binding HasOpenMission}">
+                    <Border Grid.Row="0" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="0,0,0,2"
+                            Padding="{StaticResource CellPad}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <!-- 子标题只显示当前会话 id，不点击；归档入口是右侧图标按钮弹出的菜单 -->
+                            <TextBlock Classes="sectionTitle" Grid.Column="0" Text="{Binding SessionTitle}"
+                                       Height="{StaticResource CtrlH}" TextTrimming="CharacterEllipsis"
+                                       ToolTip.Tip="{Binding SessionTitle}" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{StaticResource Gap}">
+                                <Button  Width="{StaticResource BtnW}" Click="OnNewSession"
+                                        ToolTip.Tip="{Binding NewSessionTip, Source={x:Static loc:UiText.Instance}}">
+                            <Path Classes="uiIcon" Data="{x:Static icons:AppIcons.SessionNew}" />
+                        </Button>
+                                <Button  Width="{StaticResource BtnW}" Click="OnSessionTitleClick"
+                                        ToolTip.Tip="{Binding ArchivedSessionTip, Source={x:Static loc:UiText.Instance}}">
+                            <Path Classes="uiIcon" Data="{x:Static icons:AppIcons.SessionArchive}" />
+                        </Button>
+                                <Button  Width="{StaticResource BtnW}" Click="OnSessionHistoryClick"
+                                        ToolTip.Tip="{Binding SessionHistoryTip, Source={x:Static loc:UiText.Instance}}">
+                            <Path Classes="uiIcon" Data="{x:Static icons:AppIcons.SessionHistory}" />
+                        </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Row="1" Padding="{StaticResource CellPad}">
+                        <ScrollViewer x:Name="LogScroll" Padding="0" Focusable="False">
+                            <ItemsControl x:Name="LogList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="vm:AgentLogEntry">
+                                        <views:AgentEntryView />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+
+                    <!-- 后台任务状态条 -->
+                    <Border Grid.Row="2" Margin="0,2" Padding="{StaticResource CellPad}" CornerRadius="{StaticResource Radius}"
+                            Background="{DynamicResource CardBg}" IsVisible="{Binding HasBackgroundJobs}">
+                        <StackPanel Spacing="{StaticResource Gap}">
+                            <ItemsControl ItemsSource="{Binding BackgroundJobs}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="vm:BackgroundJobView">
+                                        <DockPanel Margin="0,2">
+                                            <Button DockPanel.Dock="Right" Content="■" Width="{StaticResource BtnW}"
+                                                    Click="OnStopBackground" ToolTip.Tip="Stop（再点一次确认）" />
+                                            <Button DockPanel.Dock="Right" Content="{Binding TailGlyph}" Width="{StaticResource BtnW}"
+                                                    FontSize="14" Click="OnToggleBackgroundTail" ToolTip.Tip="展开/收起输出" />
+                                            <TextBlock Text="{Binding Display}" Foreground="{DynamicResource TextWarm}" FontSize="11"
+                                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <ScrollViewer x:Name="TailScroll" MaxHeight="120" Focusable="False"
+                                          IsVisible="{Binding HasBackgroundTail}"
+                                          HorizontalScrollBarVisibility="Disabled"
+                                          VerticalScrollBarVisibility="Auto">
+                                <TextBlock Text="{Binding BackgroundTail}" Foreground="{DynamicResource TextBody}" FontSize="11"
+                                           TextWrapping="Wrap" />
+                            </ScrollViewer>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 消息队列托盘 -->
+                    <Border Grid.Row="3" Margin="0,2" Padding="{StaticResource CellPad}" CornerRadius="{StaticResource Radius}"
+                            Background="{DynamicResource QueueBg}" BorderBrush="{DynamicResource BorderWarm}" BorderThickness="2"
+                            IsVisible="{Binding HasPendingMessages}">
+                        <ItemsControl ItemsSource="{Binding PendingMessages}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:PendingMessage">
+                                    <DockPanel Margin="0,2">
+                                        <Button DockPanel.Dock="Right" Content="→" Width="{StaticResource BtnW}"
+                                                Click="OnSendQueuedNow" ToolTip.Tip="立即发出" />
+                                        <Button DockPanel.Dock="Right" Content="×" Width="{StaticResource BtnW}"
+                                                Click="OnCancelQueued" ToolTip.Tip="取消" />
+                                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextBody}" FontSize="11" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+
+                    <!-- 提示词输入框 / 内联交互：同一单元格内原地切换 -->
+                    <Border Grid.Row="4" Padding="{StaticResource CellPad}">
+                        <DockPanel LastChildFill="True">
+                            <WrapPanel x:Name="QuickActionsBar" DockPanel.Dock="Top"
+                                       Orientation="Horizontal" Margin="0,0,0,4"
+                                       IsVisible="{Binding HasOpenMission}" />
+                            <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding PendingImages}"
+                                          IsVisible="{Binding HasPendingImages}" Margin="0,0,0,4">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1"
+                                                CornerRadius="3" Padding="2" Margin="0,0,4,2">
+                                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                                <Image Source="{Binding Thumbnail}" Width="32" Height="32" Stretch="UniformToFill" />
+                                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center"
+                                                           MaxWidth="120" TextTrimming="CharacterEllipsis" />
+                                                <Button Content="×" Width="20" Height="20" Padding="0"
+                                                        Click="OnRemoveImage" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBox x:Name="AgentInput" Grid.Column="0"
+                                         MinHeight="{StaticResource CtrlH}" MaxHeight="160"
+                                         MinWidth="0" HorizontalAlignment="Stretch"
+                                         AcceptsReturn="True" TextWrapping="Wrap"
+                                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                         IsVisible="{Binding !HasPendingInteraction}"
+                                         PastingFromClipboard="OnPastingFromClipboard"
+                                         PlaceholderText="{Binding InputPlaceholder, Source={x:Static loc:UiText.Instance}}" />
+                                <Button x:Name="PickImageButton" Grid.Column="1" 
+                                        Width="{StaticResource BtnW}" Height="{StaticResource CtrlH}"
+                                        Margin="4,0,0,0" VerticalAlignment="Bottom"
+                                        IsVisible="{Binding SupportsImageInput}" Click="OnPickImage"
+                                        ToolTip.Tip="Attach image (or paste directly)">
+                            <Path Classes="uiIcon" Data="{x:Static icons:AppIcons.AttachImage}" />
+                        </Button>
+                                <Border Grid.ColumnSpan="2" Padding="{StaticResource CellPad}" CornerRadius="{StaticResource Radius}"
+                                    Background="{DynamicResource QueueBg}" BorderBrush="{DynamicResource BorderWarm}" BorderThickness="2"
+                                    IsVisible="{Binding HasPendingInteraction}">
+                                <DockPanel LastChildFill="True">
+                                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="{StaticResource Gap}"
+                                                Margin="0,4,0,0" IsVisible="{Binding IsApproval}">
+                                        <Button Content="{Binding ApproveOnceTip, Source={x:Static loc:UiText.Instance}}"
+                                                Click="OnApprove" Width="72" />
+                                        <Button Content="{Binding ApproveAlwaysTip, Source={x:Static loc:UiText.Instance}}"
+                                                Click="OnApproveAlways" Width="72" />
+                                        <Button Content="{Binding RejectTip, Source={x:Static loc:UiText.Instance}}"
+                                                Click="OnDeny" Width="72" />
+                                    </StackPanel>
+                                    <DockPanel DockPanel.Dock="Bottom" LastChildFill="True" IsVisible="{Binding IsQuestion}">
+                                        <Button DockPanel.Dock="Right" Margin="4,0,0,0"
+                                                Content="{Binding SendAnswerTip, Source={x:Static loc:UiText.Instance}}"
+                                                Click="OnAnswerSend" />
+                                        <TextBox x:Name="InteractionAnswer" MinWidth="0" MaxHeight="80"
+                                                 AcceptsReturn="True" TextWrapping="Wrap"
+                                                 PlaceholderText="{Binding AnswerPlaceholder, Source={x:Static loc:UiText.Instance}}" />
+                                    </DockPanel>
+                                    <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Disabled">
+                                        <StackPanel Spacing="{StaticResource Gap}">
+                                            <TextBlock Text="{Binding InteractionText}" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextWarm}" FontSize="12" />
+                                            <ItemsControl ItemsSource="{Binding InteractionChoices}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel Orientation="Horizontal" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <Button Content="{Binding}" HorizontalAlignment="Left"
+                                                                Margin="0,2,8,2" Click="OnChoiceClick" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- 模型配置：下拉框左对齐，上下文/发送按钮右对齐，中间为弹性空白 -->
+                    <Border Grid.Row="5" Padding="{StaticResource CellPad}">
+                        <DockPanel LastChildFill="True">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{StaticResource Gap}"
+                                        VerticalAlignment="Center">
+                                <Button x:Name="ContextChip" Content="{Binding ContextText}"
+                                        VerticalAlignment="Center" Padding="4,0"
+                                        Foreground="{DynamicResource TextMuted}" Background="{DynamicResource ChipBg}" Margin="0,0,4,0"
+                                        BorderBrush="{DynamicResource BorderStrong}" BorderThickness="2" CornerRadius="{StaticResource Radius}"
+                                        ToolTip.Tip="{Binding CompactTip, Source={x:Static loc:UiText.Instance}}">
+                                    <Button.Flyout>
+                                        <MenuFlyout Placement="TopEdgeAlignedRight">
+                                            <MenuItem Header="{Binding CompactRule, Source={x:Static loc:UiText.Instance}}"
+                                                      Click="OnCompactRule" />
+                                            <MenuItem Header="{Binding CompactModel, Source={x:Static loc:UiText.Instance}}"
+                                                      Click="OnCompactModel" />
+                                        </MenuFlyout>
+                                    </Button.Flyout>
+                                </Button>
+                                <Button Content="{Binding SendStopIcon}" Width="{StaticResource BtnW}"
+                                        Click="OnSendStop" ToolTip.Tip="{Binding SendStopTip}" />
+                            </StackPanel>
+                            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ComboBox Width="90" Height="{StaticResource CtrlH}" MinHeight="{StaticResource CtrlH}" Padding="6,1" Margin="1"
+                                          ItemsSource="{Binding BackendNames}" SelectedItem="{Binding SelectedBackend}"
+                                          ToolTip.Tip="{Binding BackendLabel, Source={x:Static loc:UiText.Instance}}" />
+                                <ComboBox Width="220" Height="{StaticResource CtrlH}" MinHeight="{StaticResource CtrlH}" Padding="6,1" Margin="1"
+                                          ItemsSource="{Binding ProviderModelOptions}" SelectedItem="{Binding SelectedProviderModel}"
+                                          DisplayMemberBinding="{Binding Display}"
+                                          ToolTip.Tip="{Binding ProviderModelTip, Source={x:Static loc:UiText.Instance}}" />
+                                <ComboBox Width="66" Height="{StaticResource CtrlH}" MinHeight="{StaticResource CtrlH}" Padding="6,1" Margin="1"
+                                          ItemsSource="{Binding AgentModes}" SelectedItem="{Binding SelectedMode}"
+                                          ToolTip.Tip="{Binding AgentModeTip, Source={x:Static loc:UiText.Instance}}" />
+                                <ComboBox Width="78" Height="{StaticResource CtrlH}" MinHeight="{StaticResource CtrlH}" Padding="6,1" Margin="1"
+                                          ItemsSource="{Binding ThinkingLevels}" SelectedItem="{Binding SelectedThinking}"
+                                          ToolTip.Tip="{Binding ThinkingTip, Source={x:Static loc:UiText.Instance}}" />
+                            </WrapPanel>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- 状态栏：视图按钮 | 任务完整目录 | 状态提示 | 视图按钮（无居中留白） -->
+        <Border Grid.Row="2" Padding="{StaticResource CellPad}" Background="{DynamicResource PanelBg}"
+                BorderBrush="{DynamicResource BorderStrong}" BorderThickness="0,2,0,0">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Border Grid.Column="0" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="0,0,2,0">
+                    <Button  Width="{StaticResource BtnW}"
+                            Click="OnToggleSidebar" ToolTip.Tip="{Binding FilesTip, Source={x:Static loc:UiText.Instance}}">
+                            <Path Classes="uiIcon" Data="{x:Static icons:AppIcons.ViewFiles}" />
+                        </Button>
+                </Border>
+                <Grid Grid.Column="1" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                    <Border Grid.Column="0" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="0,0,2,0">
+                        <TextBlock Text="{Binding MissionPathText}" Foreground="{DynamicResource TextDim}"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                   ToolTip.Tip="{Binding MissionPathText}" />
+                    </Border>
+                    <!-- 与左侧各分区一致：状态标签右侧也补 2px 分隔线，再接 🤖 视图按钮 -->
+                    <Border Grid.Column="1" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="0,0,2,0">
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap}" VerticalAlignment="Center">
+                            <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                                     Fill="{Binding IsRunning, Converter={StaticResource BoolToColor}}" />
+                            <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Foreground="{DynamicResource TextDim}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+                <Button Grid.Column="2"  Width="{StaticResource BtnW}"
+                        Click="OnToggleConversation" ToolTip.Tip="{Binding AgentTip, Source={x:Static loc:UiText.Instance}}">
+                            <Path Classes="uiIcon" Data="{x:Static icons:AppIcons.ViewAgent}" />
+                        </Button>
+            </Grid>
+        </Border>
+
+        <!-- 绿色窗口边界：最大化时也始终可见，明确 APP 边界 -->
+        <Border Grid.Row="0" Grid.RowSpan="3" BorderBrush="{DynamicResource WindowEdge}"
+                BorderThickness="2" IsHitTestVisible="False" />
+    </Grid>
+</Window>

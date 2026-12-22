@@ -1,0 +1,7 @@
+<Project>
+  <!-- Release 不生成 pdb，避免发布目录混入调试符号（含 NuGet 包带来的符号） -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+</Project>

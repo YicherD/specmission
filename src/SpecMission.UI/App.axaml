@@ -1,0 +1,325 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:themes="using:Avalonia.Themes.Fluent"
+             xmlns:views="using:SpecMission.UI.Views"
+             xmlns:sys="using:System"
+             x:Class="SpecMission.UI.App">
+    <Application.Resources>
+        <ResourceDictionary>
+        <ResourceDictionary.ThemeDictionaries>
+            <!-- 暗色：面板层级 Panel(最深) < Side < Card < Chip，线条比旧版更清晰以配合 1~2px 分割线风格 -->
+            <ResourceDictionary x:Key="Dark">
+                <SolidColorBrush x:Key="PanelBg" Color="#191919" />
+                <SolidColorBrush x:Key="SideBg" Color="#202020" />
+                <SolidColorBrush x:Key="CardBg" Color="#252525" />
+                <SolidColorBrush x:Key="QueueBg" Color="#2A251D" />
+                <SolidColorBrush x:Key="ChipBg" Color="#282828" />
+                <SolidColorBrush x:Key="BorderStrong" Color="#454545" />
+                <SolidColorBrush x:Key="BorderWarm" Color="#7A6842" />
+                <SolidColorBrush x:Key="WindowEdge" Color="#7EE787" />
+                <SolidColorBrush x:Key="TextTitle" Color="#D6D6D6" />
+                <SolidColorBrush x:Key="TextDim" Color="#909090" />
+                <SolidColorBrush x:Key="TextMuted" Color="#B0B0B0" />
+                <SolidColorBrush x:Key="TextBody" Color="#D6D6D6" />
+                <SolidColorBrush x:Key="TextWarm" Color="#E8D8B0" />
+                <SolidColorBrush x:Key="TextAccent" Color="#E8C46A" />
+                <SolidColorBrush x:Key="TextError" Color="#E06C75" />
+                <SolidColorBrush x:Key="HoverBg" Color="#2A2A2A" />
+                <SolidColorBrush x:Key="SelectedBg" Color="#35301F" />
+                <SolidColorBrush x:Key="TreeText" Color="#CCCCCC" />
+                <SolidColorBrush x:Key="TreeActive" Color="#4FC3F7" />
+                <SolidColorBrush x:Key="TreeDirty" Color="#FFB74D" />
+                <SolidColorBrush x:Key="TreeConflict" Color="#E57373" />
+                <SolidColorBrush x:Key="TreeAncestor" Color="#90CAF9" />
+                <sys:Double x:Key="ScrollBarSize">8</sys:Double>
+            </ResourceDictionary>
+            <!-- 亮色：内容区更白、侧栏更灰，线条加深，文字对比更强 -->
+            <ResourceDictionary x:Key="Light">
+                <SolidColorBrush x:Key="PanelBg" Color="#FFFFFF" />
+                <SolidColorBrush x:Key="SideBg" Color="#F4F4F4" />
+                <SolidColorBrush x:Key="CardBg" Color="#FAFAFA" />
+                <SolidColorBrush x:Key="QueueBg" Color="#FFF8E8" />
+                <SolidColorBrush x:Key="ChipBg" Color="#EEEEEE" />
+                <SolidColorBrush x:Key="BorderStrong" Color="#C4C4C4" />
+                <SolidColorBrush x:Key="BorderWarm" Color="#CDB77E" />
+                <SolidColorBrush x:Key="WindowEdge" Color="#2EA043" />
+                <SolidColorBrush x:Key="TextTitle" Color="#1A1A1A" />
+                <SolidColorBrush x:Key="TextDim" Color="#707070" />
+                <SolidColorBrush x:Key="TextMuted" Color="#5A5A5A" />
+                <SolidColorBrush x:Key="TextBody" Color="#1A1A1A" />
+                <SolidColorBrush x:Key="TextWarm" Color="#7A5A20" />
+                <SolidColorBrush x:Key="TextAccent" Color="#A06C00" />
+                <SolidColorBrush x:Key="TextError" Color="#C0392B" />
+                <SolidColorBrush x:Key="HoverBg" Color="#EEEEEE" />
+                <SolidColorBrush x:Key="SelectedBg" Color="#F5E9C8" />
+                <SolidColorBrush x:Key="TreeText" Color="#1A1A1A" />
+                <SolidColorBrush x:Key="TreeActive" Color="#0068B3" />
+                <SolidColorBrush x:Key="TreeDirty" Color="#E65100" />
+                <SolidColorBrush x:Key="TreeConflict" Color="#C62828" />
+                <SolidColorBrush x:Key="TreeAncestor" Color="#1565C0" />
+                <sys:Double x:Key="ScrollBarSize">8</sys:Double>
+            </ResourceDictionary>
+        </ResourceDictionary.ThemeDictionaries>
+        <views:BoolToColorConverter x:Key="BoolToColor" />
+        <views:ScaleConverter x:Key="Scale" />
+        <!-- 紧凑风格 token：统一控件高度/间距/圆角/边框，改一处即可全局生效 -->
+        <!-- 统一尺寸体系（整体控制，不在各处打补丁）：
+             CtrlH=所有控件高度；BtnW=所有图标按钮宽度；Gap=所有组件间距；
+             CellPad=统一内边距：横向 6 保持各行对齐，纵向 2 压缩行高；BtnPad=按钮内容内边距。
+             行高公式 = CtrlH + 2×CellPadY + 分隔边框(2) = 24+4+2 = 30px。 -->
+        <sys:Double x:Key="CtrlH">24</sys:Double>
+        <sys:Double x:Key="BtnW">26</sys:Double>
+        <sys:Double x:Key="Gap">2</sys:Double>
+        <Thickness x:Key="CellPad">6,2</Thickness>
+        <Thickness x:Key="BtnPad">2</Thickness>
+        <CornerRadius x:Key="Radius">4</CornerRadius>
+        <!-- 矢量图标尺寸体系：顶部工具栏保持 14，其余统一 12；文件树图标与文字间距 8 -->
+        <sys:Double x:Key="IconSizeToolbar">14</sys:Double>
+        <sys:Double x:Key="IconSizeNormal">12</sys:Double>
+        <sys:Double x:Key="IconSizeTree">12</sys:Double>
+        <sys:Double x:Key="TreeIconGap">8</sys:Double>
+        <ControlTheme x:Key="{x:Type ComboBox}" TargetType="ComboBox">
+            <Setter Property="Padding" Value="{DynamicResource ComboBoxPadding}" />
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+            <Setter Property="MaxDropDownHeight" Value="504" />
+            <Setter Property="Foreground" Value="{DynamicResource ComboBoxForeground}" />
+            <Setter Property="Background" Value="{DynamicResource ComboBoxBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ComboBoxBorderBrush}" />
+            <Setter Property="BorderThickness" Value="{DynamicResource ComboBoxBorderThemeThickness}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+            <Setter Property="MinHeight" Value="{DynamicResource ComboBoxMinHeight}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="PlaceholderForeground" Value="{DynamicResource ComboBoxPlaceHolderForeground}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <DataValidationErrors>
+                        <Grid ColumnDefinitions="*,20">
+                            <Border x:Name="Background"
+                                    Grid.Column="0" Grid.ColumnSpan="2"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    MinWidth="{DynamicResource ComboBoxThemeMinWidth}" />
+                            <Border x:Name="HighlightBackground"
+                                    Grid.Column="0" Grid.ColumnSpan="2"
+                                    Background="{DynamicResource ComboBoxBackgroundUnfocused}"
+                                    BorderBrush="{DynamicResource ComboBoxBackgroundBorderBrushUnfocused}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    IsVisible="False" />
+                            <TextBlock x:Name="PlaceholderTextBlock"
+                                       Grid.Column="0"
+                                       HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                       VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                       Opacity="{DynamicResource TextControlPlaceholderOpacity}"
+                                       Margin="{TemplateBinding Padding}"
+                                       Text="{TemplateBinding PlaceholderText}"
+                                       Foreground="{TemplateBinding PlaceholderForeground}">
+                                <TextBlock.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="SelectionBoxItem" RelativeSource="{RelativeSource TemplatedParent}" Converter="{x:Static ObjectConverters.IsNull}" />
+                                        <Binding Path="!IsEditable" RelativeSource="{RelativeSource TemplatedParent}" />
+                                    </MultiBinding>
+                                </TextBlock.IsVisible>
+                            </TextBlock>
+                            <ContentControl x:Name="ContentPresenter"
+                                            Content="{TemplateBinding SelectionBoxItem}"
+                                            Grid.Column="0"
+                                            Margin="{TemplateBinding Padding}"
+                                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                            ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                            IsVisible="{TemplateBinding IsEditable, Converter={x:Static BoolConverters.Not}}" />
+                            <TextBox Name="PART_EditableTextBox"
+                                     Grid.Column="0"
+                                     Padding="{TemplateBinding Padding}"
+                                     HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                     VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                     Foreground="{TemplateBinding Foreground}"
+                                     Background="Transparent"
+                                     Text="{TemplateBinding Text, Mode=TwoWay}"
+                                     PlaceholderText="{TemplateBinding PlaceholderText}"
+                                     BorderThickness="0"
+                                     IsVisible="{TemplateBinding IsEditable}">
+                                <TextBox.Resources>
+                                    <SolidColorBrush x:Key="TextControlBackgroundFocused">Transparent</SolidColorBrush>
+                                    <SolidColorBrush x:Key="TextControlBackgroundPointerOver">Transparent</SolidColorBrush>
+                                    <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
+                                </TextBox.Resources>
+                            </TextBox>
+                            <Border x:Name="DropDownOverlay"
+                                    Grid.Column="1"
+                                    Background="Transparent"
+                                    Margin="0,1,1,1"
+                                    Width="18"
+                                    IsVisible="False"
+                                    HorizontalAlignment="Right" />
+                            <PathIcon x:Name="DropDownGlyph"
+                                      Grid.Column="1"
+                                      UseLayoutRounding="False"
+                                      IsHitTestVisible="False"
+                                      Height="12"
+                                      Width="12"
+                                      Margin="0,0,4,0"
+                                      HorizontalAlignment="Right"
+                                      VerticalAlignment="Center"
+                                      Foreground="{DynamicResource ComboBoxDropDownGlyphForeground}"
+                                      Data="M1939 486L2029 576L1024 1581L19 576L109 486L1024 1401L1939 486Z" />
+                            <Popup Name="PART_Popup"
+                                   WindowManagerAddShadowHint="False"
+                                   IsOpen="{TemplateBinding IsDropDownOpen, Mode=TwoWay}"
+                                   MinWidth="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}"
+                                   MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                   PlacementTarget="Background"
+                                   IsLightDismissEnabled="True"
+                                   InheritsTransform="True">
+                                <Border x:Name="PopupBorder"
+                                        Background="{DynamicResource ComboBoxDropDownBackground}"
+                                        BorderBrush="{DynamicResource ComboBoxDropDownBorderBrush}"
+                                        BorderThickness="{DynamicResource ComboBoxDropdownBorderThickness}"
+                                        Padding="{DynamicResource ComboBoxDropdownBorderPadding}"
+                                        HorizontalAlignment="Stretch"
+                                        CornerRadius="{DynamicResource OverlayCornerRadius}">
+                                    <ScrollViewer HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                                                  IsScrollChainingEnabled="False"
+                                                  VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}"
+                                                  IsDeferredScrollingEnabled="{TemplateBinding (ScrollViewer.IsDeferredScrollingEnabled)}">
+                                        <ItemsPresenter Name="PART_ItemsPresenter"
+                                                        Margin="{DynamicResource ComboBoxDropdownContentMargin}"
+                                                        ItemsPanel="{TemplateBinding ItemsPanel}" />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </DataValidationErrors>
+                </ControlTemplate>
+            </Setter>
+
+            <Style Selector="^:pointerover /template/ Border#Background">
+                <Setter Property="Background" Value="{DynamicResource ComboBoxBackgroundPointerOver}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource ComboBoxBorderBrushPointerOver}" />
+            </Style>
+            <Style Selector="^:pressed /template/ Border#Background">
+                <Setter Property="Background" Value="{DynamicResource ComboBoxBackgroundPressed}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource ComboBoxBorderBrushPressed}" />
+            </Style>
+            <Style Selector="^:error /template/ Border#Background">
+                <Setter Property="BorderBrush" Value="{DynamicResource SystemControlErrorTextForegroundBrush}" />
+            </Style>
+            <Style Selector="^:focus:pressed">
+                <Style Selector="^ /template/ ContentControl#ContentPresenter">
+                    <Setter Property="Foreground" Value="{DynamicResource ComboBoxForegroundFocusedPressed}" />
+                </Style>
+                <Style Selector="^ /template/ TextBlock#PlaceholderTextBlock">
+                    <Setter Property="Foreground" Value="{DynamicResource ComboBoxPlaceHolderForegroundFocusedPressed}" />
+                </Style>
+                <Style Selector="^ /template/ PathIcon#DropDownGlyph">
+                    <Setter Property="Foreground" Value="{DynamicResource ComboBoxDropDownGlyphForegroundFocusedPressed}" />
+                </Style>
+            </Style>
+            <Style Selector="^:focus-visible">
+                <Style Selector="^ /template/ Border#HighlightBackground">
+                    <Setter Property="IsVisible" Value="True" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource ComboBoxBackgroundBorderBrushFocused}" />
+                </Style>
+                <Style Selector="^ /template/ ContentControl#ContentPresenter">
+                    <Setter Property="Foreground" Value="{DynamicResource ComboBoxForegroundFocused}" />
+                </Style>
+                <Style Selector="^ /template/ TextBlock#PlaceholderTextBlock">
+                    <Setter Property="Foreground" Value="{DynamicResource ComboBoxPlaceHolderForegroundFocused}" />
+                </Style>
+                <Style Selector="^ /template/ PathIcon#DropDownGlyph">
+                    <Setter Property="Foreground" Value="{DynamicResource ComboBoxDropDownGlyphForegroundFocused}" />
+                </Style>
+            </Style>
+            <Style Selector="^:disabled">
+                <Style Selector="^ /template/ Border#Background">
+                    <Setter Property="Background" Value="{DynamicResource ComboBoxBackgroundDisabled}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource ComboBoxBorderBrushDisabled}" />
+                </Style>
+                <Style Selector="^ /template/ ContentControl#ContentPresenter">
+                    <Setter Property="Foreground" Value="{DynamicResource ComboBoxForegroundDisabled}" />
+                </Style>
+                <Style Selector="^ /template/ TextBlock#PlaceholderTextBlock">
+                    <Setter Property="Foreground" Value="{DynamicResource ComboBoxPlaceHolderForegroundDisabled}" />
+                </Style>
+                <Style Selector="^ /template/ PathIcon#DropDownGlyph">
+                    <Setter Property="Foreground" Value="{DynamicResource ComboBoxDropDownGlyphForegroundDisabled}" />
+                </Style>
+            </Style>
+            <Style Selector="^[IsEditable=true]">
+                <Setter Property="IsTabStop" Value="False" />
+                <Setter Property="KeyboardNavigation.TabNavigation" Value="Local" />
+            </Style>
+        </ControlTheme>
+        </ResourceDictionary>
+    </Application.Resources>
+    <Application.Styles>
+        <themes:FluentTheme />
+        <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
+        <!-- 全应用统一矢量图标与标题文本：避免逐处写颜色/尺寸造成风格漂移 -->
+        <!-- 图标几何统一按 24×24 原始坐标绘制，用 RenderTransform 等比缩放：
+             避免 Stretch=Uniform 对"细长/短小"几何（如最小化横线）按顶部对齐而跑偏。 -->
+        <Style Selector="Path.uiIcon">
+            <Setter Property="Stroke" Value="{DynamicResource TextBody}" />
+            <Setter Property="StrokeThickness" Value="2" />
+            <Setter Property="Width" Value="{StaticResource IconSizeNormal}" />
+            <Setter Property="Height" Value="{StaticResource IconSizeNormal}" />
+            <Setter Property="Stretch" Value="None" />
+            <Setter Property="RenderTransform" Value="scale(0.5)" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Path.uiIconToolbar">
+            <Setter Property="Stroke" Value="{DynamicResource TextBody}" />
+            <Setter Property="StrokeThickness" Value="2.2" />
+            <Setter Property="Width" Value="{StaticResource IconSizeToolbar}" />
+            <Setter Property="Height" Value="{StaticResource IconSizeToolbar}" />
+            <Setter Property="Stretch" Value="None" />
+            <Setter Property="RenderTransform" Value="scale(0.5833)" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Path.uiIconTree">
+            <Setter Property="StrokeThickness" Value="2" />
+            <Setter Property="Width" Value="{StaticResource IconSizeTree}" />
+            <Setter Property="Height" Value="{StaticResource IconSizeTree}" />
+            <Setter Property="Stretch" Value="None" />
+            <Setter Property="RenderTransform" Value="scale(0.5)" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.sectionTitle">
+            <Setter Property="Foreground" Value="{DynamicResource TextTitle}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- 全局统一 TextBox：Fluent 默认 MinHeight=32/Padding 偏大，单行输入框会显得过高。
+             这里压到和按钮/下拉框同一套 token；多行输入框（AgentInput 等）由自身 Height/MaxHeight 控制。 -->
+        <Style Selector="TextBox">
+            <Setter Property="MinHeight" Value="{StaticResource CtrlH}" />
+            <Setter Property="Padding" Value="{StaticResource BtnPad}" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <!-- 全局滚动条：Fluent 默认 Thumb 悬停会取消缩放而变宽、遮住文字与内层滚动条。
+             这里把横竖 Thumb 都固定在 ScrollBarSize(8)，并禁用缩放变换，行为全应用一致。 -->
+        <Style Selector="ScrollBar:vertical /template/ Thumb">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="RenderTransform" Value="none" />
+        </Style>
+        <Style Selector="ScrollBar:horizontal /template/ Thumb">
+            <Setter Property="Height" Value="8" />
+            <Setter Property="RenderTransform" Value="none" />
+        </Style>
+        <!-- Fluent 模板在 AllowAutoHide=True 时让内容 ColumnSpan/RowSpan=2 覆盖滚动条格；
+             设为 False 后滚动条各占一列/行，内容右边界 = 滚动条左边界，不再遮挡文字。 -->
+        <Style Selector="ScrollViewer">
+            <Setter Property="AllowAutoHide" Value="False" />
+        </Style>
+
+        <!-- 覆写 Fluent ComboBox 模板：把下拉三角列从 32px 收窄到 20px，图标右边距 10px → 4px -->
+    </Application.Styles>
+</Application>
